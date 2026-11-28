@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Labirinto do Detetive</title>
+<meta name="description" content="Jogo: atravesse 8 salas escolhendo a porta do bom Espírito. Cuidado com as pegadinhas!">
+<meta name="theme-color" content="#05070f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--b1:#3242b8;--b2:#141c66;--gold:#ffd84a;--red:#ff5a4a;--green:#6fe39a;--cyan:#8ff0e8;
+  --px:"Press Start 2P","Courier New",monospace;--vt:VT323,"Courier New",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070f;color:#fff}
+body{font-family:var(--vt);display:flex;justify-content:center;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 0%,#141a3a,#05070f 70%)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+#app{width:min(100vw,760px,calc((100dvh - 250px) * 1.143));min-width:300px;display:flex;flex-direction:column;gap:10px;padding:10px 8px}
+@media (pointer:coarse){#app{width:min(100vw,760px,calc((100dvh - 440px) * 1.143))}}
+.box{background:linear-gradient(180deg,var(--b1),var(--b2));border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 3px #000,inset 0 0 0 2px #7d8cf0;padding:8px 12px}
+#hud{display:flex;justify-content:space-between;align-items:center;font-family:var(--px);font-size:11px;gap:8px;padding:8px 10px}
+#hearts{color:var(--red);letter-spacing:2px;font-size:14px}
+#hearts .off{color:#40303a}
+#hints{color:var(--gold)}
+#mute{font-size:16px;line-height:1}
+#quest{font-size:23px;line-height:1.05;min-height:66px}
+#quest .lbl{display:block;font-family:var(--px);font-size:9px;color:var(--cyan);margin-bottom:5px;letter-spacing:.04em}
+#quest b{color:var(--gold);font-weight:400}
+#quest em{color:#ff9a8a;font-style:normal}
+#screen{position:relative;width:100%;aspect-ratio:256/224;background:#000;box-shadow:0 0 0 3px #000,0 0 0 6px #fff,0 0 0 9px #000;border-radius:2px;overflow:hidden}
+#c{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#door{font-size:23px;line-height:1.05;min-height:78px}
+#door .who{display:block;font-family:var(--px);font-size:9px;color:var(--cyan);margin-bottom:5px}
+#door .go{display:block;font-family:var(--px);font-size:9px;color:var(--gold);margin-top:6px;animation:blink 1s steps(2) infinite}
+#door .seal{color:#b9a4ff}
+@keyframes blink{50%{opacity:0}}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;gap:3%}
+.ov.show{display:flex}
+#title{background:linear-gradient(rgba(5,7,15,.15),rgba(5,7,15,.72))}
+.big{font-family:var(--px);font-size:clamp(16px,5.2vw,34px);line-height:1.35;color:var(--gold);text-shadow:3px 3px 0 #7a2a00,0 0 18px rgba(255,200,80,.5)}
+.sub{font-size:clamp(18px,3.6vw,26px);line-height:1.05;max-width:92%;text-shadow:2px 2px 0 #000}
+.press{font-family:var(--px);font-size:clamp(9px,2vw,13px);color:#fff;animation:blink 1s steps(2) infinite;text-shadow:2px 2px 0 #000}
+.legend{font-family:var(--px);font-size:clamp(7px,1.5vw,9px);color:#cfd6ff;line-height:1.8;text-shadow:2px 2px 0 #000}
+#msg{justify-content:flex-end;padding:3%}
+#msg .box{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;max-height:92%;overflow:auto;animation:pop .25s steps(4)}
+@keyframes pop{from{transform:scaleY(.1)}to{transform:none}}
+#msg canvas{width:72px;height:72px;flex:none;image-rendering:pixelated;background:rgba(0,0,0,.35);border:2px solid #fff;border-radius:4px}
+#msg .t{font-family:var(--px);font-size:11px;margin-bottom:6px;line-height:1.4}
+#msg .t.ok{color:var(--green)}#msg .t.bad{color:var(--red)}#msg .t.angel{color:var(--gold)}#msg .t.info{color:var(--cyan)}
+#msg .x{font-size:clamp(19px,3.3vw,24px);line-height:1.08;white-space:pre-line}
+#msg .x b{color:var(--gold);font-weight:400}#msg .x em{color:#ff9a8a;font-style:normal}
+#msg .nx{display:block;text-align:right;font-family:var(--px);font-size:9px;color:var(--gold);margin-top:6px;animation:blink 1s steps(2) infinite}
+#end,#over{background:rgba(5,7,15,.25)}
+#end .big,#over .big{font-size:clamp(14px,4.2vw,26px)}
+.rank{font-family:var(--px);font-size:clamp(10px,2.6vw,16px);padding:8px 12px;border:3px solid currentColor;border-radius:6px;background:rgba(0,0,0,.6)}
+.stats{font-size:clamp(18px,3.4vw,24px);background:rgba(0,0,0,.6);padding:4px 14px;border-radius:6px}
+.again{font-family:var(--px);font-size:clamp(9px,2vw,12px);padding:12px 16px;background:#c8283a;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 3px #000,0 4px 0 3px #000}
+#end{justify-content:flex-end;padding-bottom:4%;gap:2%;background:linear-gradient(transparent 55%,rgba(5,7,15,.55))}
+#pad{display:none;justify-content:space-between;align-items:center;padding:4px 8px 16px}
+.touch{display:none}
+@media (pointer:coarse){#pad{display:flex}.kb{display:none}.touch{display:inline}}
+.dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:2px}
+.dpad button{background:linear-gradient(#3a3a48,#24242e);border-radius:10px;color:#cfd2e6;font-size:22px;box-shadow:0 4px 0 #0c0c12;touch-action:none}
+.dpad button:active,.dpad button.on{transform:translateY(3px);box-shadow:0 1px 0 #0c0c12}
+.dpad .c{background:#1c1c24;box-shadow:none;pointer-events:none}
+.abtn{display:flex;gap:16px;align-items:flex-end}
+.abtn button{border-radius:50%;font-family:var(--px);box-shadow:0 5px 0 #000;display:grid;place-items:center;touch-action:none}
+.abtn button:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+#bA{width:86px;height:86px;background:radial-gradient(circle at 35% 30%,#ff6a78,#b81d30);font-size:20px;border:3px solid #fff}
+#bH{width:62px;height:62px;background:radial-gradient(circle at 35% 30%,#fff1b0,#d9a53a);color:#4a2a00;font-size:22px;border:3px solid #fff;margin-bottom:24px}
+.foot{text-align:center;font-family:var(--px);font-size:8px;color:#7d84b8;line-height:1.8;padding-bottom:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud" class="box"><span id="hearts">♥♥♥</span><span id="room">SALA 1/8</span><span id="hints">👼×3</span><button id="mute" aria-label="Som">🔊</button></div>
+  <div id="quest" class="box"><span class="lbl">MISSÃO</span>Escolha sempre a porta certa.</div>
+  <div id="screen">
+    <canvas id="c" width="256" height="224"></canvas>
+    <div class="ov show" id="title">
+      <div class="big">O LABIRINTO<br>DO DETETIVE</div>
+      <div class="sub">Atravesse 8 salas. Leia a mensagem de cada porta e entre na certa.<br>Cuidado com as pegadinhas dos levianos!</div>
+      <div class="press"><span class="kb">▶ APERTE ENTER</span><span class="touch">▶ TOQUE EM A</span></div>
+      <div class="legend"><span class="kb">SETAS: ANDAR · ENTER: ENTRAR · H: ANJO DA GUARDA</span><span class="touch">SETAS OU TOQUE NA TELA: ANDAR · A: ENTRAR · 👼: DICA</span></div>
+    </div>
+    <div class="ov" id="msg"><div class="box"><canvas id="pt" width="32" height="32"></canvas><div><div class="t" id="mt"></div><div class="x" id="mx"></div><span class="nx">▶ <span class="kb">ENTER</span><span class="touch">A</span></span></div></div></div>
+    <div class="ov" id="end">
+      <div class="rank" id="rank"></div>
+      <div class="stats" id="stats"></div>
+      <button class="again" data-again>▶ JOGAR DE NOVO</button>
+    </div>
+    <div class="ov" id="over">
+      <div class="big" style="color:#ff8a7a;text-shadow:3px 3px 0 #4a0a0a">AS LAMPARINAS<br>SE APAGARAM...</div>
+      <div class="sub">Os levianos riram por último.<br>Mas detetive de verdade não desiste!</div>
+      <button class="again" data-again>▶ TENTAR DE NOVO</button>
+    </div>
+  </div>
+  <div id="door" class="box"><span class="who">PORTAS</span>Ande até uma porta para ler a mensagem.</div>
+  <div id="pad">
+    <div class="dpad">
+      <span></span><button data-k="up">▲</button><span></span>
+      <button data-k="left">◀</button><span class="c"></span><button data-k="right">▶</button>
+      <span></span><button data-k="down">▼</button><span></span>
+    </div>
+    <div class="abtn"><button id="bH" aria-label="Anjo da guarda">👼</button><button id="bA" aria-label="Entrar">A</button></div>
+  </div>
+  <div class="foot">DETETIVES DO ALÉM · MOCIDADE ESPÍRITA CBM<br>BASEADO EM ALLAN KARDEC</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const W = 256, H = 224;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const $ = id => document.getElementById(id);
+
+/* ================= util ================= */
+function rng(seed){ return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w, h); };
+function disc(g, cx, cy, r, c){ g.fillStyle = c; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* ================= perguntas ================= */
+// tier 1 = fácil · 2 = médio · 3 = difícil/pegadinha. Cada opção explica o porquê.
+const BANK = {
+1: [
+ { q:'Encontre a porta com a mensagem do <b>BOM Espírito</b>.', hint:'Os bons Espíritos dão conselhos simples e úteis. Desconfie de quem se gaba ou marca datas.', o:[
+  ['Seja paciente com sua família e estude com seriedade.',1,'Conselho simples, útil e sem vaidade. Assim falam os bons Espíritos (LM 267, 15º).'],
+  ['Na sexta-feira, dia 13, você vai ganhar um prêmio!',0,'Data marcada para fato material é indício de mistificação (LM 267, 8º). Coisa de leviano!'],
+  ['Eu sou o maior sábio do Universo. Ajoelhem-se!',0,'Quem se gaba e exige obediência mostra inferioridade (LM 267, 4º).']]},
+ { q:'Qual é a principal ferramenta do detetive espírita, segundo Kardec?', hint:'Não é o nome nem o barulho: é o que a gente usa para pensar.', o:[
+  ['A razão e o bom senso.',1,'Isso! Toda comunicação passa pelo crivo da razão.'],
+  ['A assinatura de um nome famoso.',0,'Pegadinha! Qualquer Espírito pode assinar um nome famoso. Analise a mensagem, não a assinatura.'],
+  ['Fenômenos bem barulhentos.',0,'Barulho não prova elevação nenhuma. O Espírito travesso de 1859 também se manifestava.']]},
+ { q:'Quem são os Espíritos, segundo a Doutrina Espírita?', hint:'O corpo é só uma roupa que se tira...', o:[
+  ['As almas dos homens que viveram na Terra.',1,'Exato. Por isso há Espíritos bons, maus, sábios e ignorantes, como aqui.'],
+  ['Monstros que querem assustar a gente.',0,'Nada disso. O medo some quando o conhecimento chega: são almas humanas.'],
+  ['Seres que sabem tudo depois que morrem.',0,'A morte não transforma ninguém em sábio num passe de mágica.']]},
+ { q:'O que o <b>Espírito LEVIANO</b> mais gosta de fazer? (LE 103)', hint:'Pense no “troll” da internet.', o:[
+  ['Intrigar e enganar por diversão.',1,'Isso! Gosta de causar pequenos desgostos, de intrigar e de induzir em erro (LE 103).'],
+  ['Consolar quem está triste.',0,'Consolar nas aflições é missão do Espírito protetor (LE 491), não do leviano.'],
+  ['Ensinar com humildade.',0,'Humildade é marca dos bons Espíritos. O leviano é zombeteiro.']]},
+],
+2: [
+ { q:'Pegadinha à vista! Agora encontre a porta do <em>PSEUDO-SÁBIO</em>.', hint:'Procure palavras difíceis e tom de “eu sei tudo”.', o:[
+  ['Meu conhecimento transcendental supera o de todos os encarnados. Aceitem sem discutir.',1,'Achou! Tom pomposo e fé cega: o pseudo-sábio crê saber mais do que sabe (LE 104).'],
+  ['Kkkk, pergunta aí que eu respondo qualquer coisa!',0,'Esse é o LEVIANO: responde a tudo sem ligar para a verdade. A missão pedia o <em>pseudo-sábio</em>!'],
+  ['Examinem tudo o que eu disser com a razão.',0,'Esse é um BOM Espírito. A missão pedia o <em>pseudo-sábio</em>!']]},
+ { q:'Atenção: encontre a porta do <em>Espírito LEVIANO</em>.', hint:'O leviano é debochado e foge das perguntas sérias.', o:[
+  ['Que te importa? Vou-me embora.',1,'Isso! É resposta real do Espírito travesso de 1859: evasiva e impaciente.'],
+  ['A verdade cósmica só se revela aos iniciados como eu.',0,'Esse é o PSEUDO-SÁBIO, com pose de iniciado. A missão pedia o <em>leviano</em>!'],
+  ['Ore e trabalhe em favor do próximo.',0,'Esse é um BOM Espírito. A missão pedia o <em>leviano</em>!']]},
+ { q:'Qual é a missão do Anjo da Guarda? (LE 491)', hint:'Pense em como um bom pai cuida dos filhos.', o:[
+  ['A de um pai com relação aos filhos.',1,'Certo! Guiar pelo bem, aconselhar, consolar e levantar o ânimo (LE 491).'],
+  ['Decidir tudo no seu lugar.',0,'Não! Ele guia e aconselha, mas a escolha é sempre sua.'],
+  ['Revelar os números da sorte.',0,'Isso seria prever fato material: coisa de leviano, não de protetor.']]},
+ { q:'O que os bons Espíritos fazem com datas do futuro? (LM 267, 8º)', hint:'Lembre da Carta 2 e do “dia 14 do mês que vem”.', o:[
+  ['Nunca determinam datas para fatos materiais.',1,'Exato! Podem fazer pressentir algo, mas nunca marcam datas.'],
+  ['Marcam datas exatas para provar quem são.',0,'Pegadinha! A previsão com data marcada é indício de mistificação.'],
+  ['Só marcam datas em dias especiais.',0,'Não existe exceção: bons Espíritos nunca determinam datas.']]},
+ { q:'Na incerteza, o que devemos fazer? (LE 523)', hint:'É o “canal direto” do slide do rádio.', o:[
+  ['Invocar o bom Espírito ou orar a Deus.',1,'Isso! “Invoca o teu bom Espírito, ou ora a Deus” (LE 523).'],
+  ['Pedir um sinal com data marcada.',0,'Data marcada é justamente o sinal de mistificação!'],
+  ['Seguir o Espírito de nome mais famoso.',0,'Nome famoso não prova nada. Qualquer um pode assinar.']]},
+],
+3: [
+ { q:'Todas parecem bonitas... Encontre a do <b>BOM Espírito</b>.', hint:'Desconfie de elogio demais, segredo, datas e rituais.', o:[
+  ['Amados, vocês são o grupo mais evoluído da cidade. Não contem a ninguém o que revelamos.',0,'Vaidade + segredo: é o pseudo-sábio da Carta 1. A verdade não teme a luz.'],
+  ['Queridos, no dia 14 algo maravilhoso acontecerá. Até lá, deixem um copo d’água ao lado da cama.',0,'Data marcada + ritual: é o leviano da Carta 2 (LM 267, 8º e 15º).'],
+  ['Não sou perfeito. Examinem esta mensagem com a razão e fiquem só com o que for útil.',1,'Humildade e convite ao exame: é o bom Espírito da Carta 3.']]},
+ { q:'A mensagem vem assinada por <b>“São Luís”</b>. Qual frase <em>DESMASCARA</em> a assinatura?', hint:'Um Espírito elevado jamais se vangloria da posição que ocupa.', o:[
+  ['Eu, São Luís, exijo que me chamem de Mestre Supremo!',1,'Arrogância usando nome venerado = mistificação (LM 267, 4º).'],
+  ['Sede indulgentes uns com os outros.',0,'Frase humilde e útil: não desmascara ninguém. A pergunta era qual <em>DESMASCARA</em>.'],
+  ['Estudem com seriedade e orem.',0,'Conselho sério e útil. A pergunta era qual <em>DESMASCARA</em>.']]},
+ { q:'Qual porta traz a proteção <b>DE VERDADE</b> contra os maus Espíritos?', hint:'Lembra das moscas?', o:[
+  ['Use este colar e nenhum mal te alcançará.',0,'Objeto não protege ninguém. Os bons Espíritos não ensinam fórmulas nem amuletos.'],
+  ['Pule três vezes num pé só antes de entrar em casa.',0,'Ato ridículo e sem utilidade séria: sinal de mistificação (LM 267, 15º).'],
+  ['Limpe a alma do orgulho e do ciúme: isso afasta os maus Espíritos.',1,'Certo! É preciso eliminar de si o que os atrai (ESE XXVIII, 16).']]},
+ { q:'Complete: os maus Espíritos farejam as chagas da alma como...', hint:'Bzzzz...', o:[
+  ['...as moscas farejam as chagas do corpo.',1,'Isso! O Evangelho Segundo o Espiritismo, cap. XXVIII, 16.'],
+  ['...os cães farejam o medo.',0,'Quase! Mas a comparação de Kardec é com as moscas.'],
+  ['...as abelhas procuram as flores.',0,'Não. Abelha e flor é coisa boa; a comparação é com moscas e feridas.']]},
+ { q:'Pegadinha! Para afastar os maus Espíritos, segundo o Evangelho, <em>BASTA</em>...', hint:'Leia com atenção a palavra “basta”.', o:[
+  ['...ordenar com voz firme que se vão.',0,'O texto diz que NÃO basta ordenar-lhes que se vão (ESE XXVIII, 16).'],
+  ['...pedir com educação que saiam.',0,'O texto diz que NÃO basta pedir-lhes (ESE XXVIII, 16).'],
+  ['...nenhuma das duas: é preciso eliminar de si o que os atrai.',1,'Exato! Sem chagas, as moscas não têm onde pousar.']]},
+ { q:'Por que o <em>pseudo-sábio</em> engana mais que o leviano?', hint:'Fake news funciona porque tem um pouco de verdade.', o:[
+  ['Mistura verdades com erros e parece sério.',1,'Isso! A aparência de seriedade ilude (LE 104).'],
+  ['Porque só fala palavrão.',0,'Não. Ele usa palavras bonitas e difíceis, por isso engana.'],
+  ['Porque erra tudo, então é fácil de perceber.',0,'Ao contrário: acerta algumas coisas, e isso esconde os erros.']]},
+ { q:'Na prece (ESE XXVIII, 17), o que pedimos <b>para</b> os maus Espíritos?', hint:'Repelir a influência não é odiar o Espírito.', o:[
+  ['A misericórdia de Deus.',1,'Certo! “Eu vos repilo... mas imploro para vós a misericórdia de Deus.”'],
+  ['Que sejam castigados.',0,'Não! Mesmo repelindo, pedimos misericórdia para eles.'],
+  ['Que sumam para sempre.',0,'Ninguém some: todos evoluem. Pedimos misericórdia para eles.']]},
+ { q:'O Espírito diz “Julgaram-me muito mal!”, mas se recusa a provar. Isso indica...', hint:'“Se é uma calúnia, prova-o.” — “Não me incomodo.”', o:[
+  ['...que ele é humilde.',0,'Humildade não foge de perguntas sérias.'],
+  ['...leviandade: respostas evasivas e fuga da prova.',1,'Isso! Foi o que o Espírito travesso fez em 1859.'],
+  ['...um Espírito superior testando você.',0,'Pegadinha! Bons Espíritos não brincam de esconder a verdade.']]},
+]};
+
+/* ================= salas / temas ================= */
+const THEMES = {
+ escritorio:{ name:'O Escritório do Detetive', wall:'#3b2a20', wall2:'#2c1f17', base:'#5a3d26', floor:'wood', fA:'#6e4b2f', fB:'#624228', door:'#8a5a32', deco:['lamp','painting','shelf','lamp'], part:'dust', rug:'#7a1f24', seed:3 },
+ biblioteca:{ name:'A Biblioteca da Codificação', wall:'#2b2440', wall2:'#221c33', base:'#4a3a6a', floor:'carpet', fA:'#3d2f5c', fB:'#57447f', door:'#6a4a2a', deco:['shelf','shelf','shelf','shelf'], part:'dust', seed:7 },
+ paris:{ name:'Rua de Paris, 1859', wall:'#4b4f5e', wall2:'#3d404d', base:'#2c2e38', floor:'cobble', fA:'#6d6a72', fB:'#59565e', door:'#5a2f2a', deco:['window','window','window','window'], part:'rain', seed:11, wallp:'brick' },
+ sociedade:{ name:'A Sala da Sociedade', wall:'#40241f', wall2:'#331b17', base:'#6b4a2e', floor:'carpet', fA:'#6a1e22', fB:'#8f3a2c', door:'#7a4a2a', deco:['candle','painting','painting','candle'], part:'dust', seed:13 },
+ porao:{ name:'O Porão das Chamas Azuis', wall:'#2a2f3a', wall2:'#22262f', base:'#1a1d24', floor:'stone', fA:'#3a3f4a', fB:'#2c3039', door:'#4a3a2a', deco:['bflame','bflame','bflame','bflame'], part:'blue', seed:17, wallp:'brick' },
+ jardim:{ name:'O Jardim da Meia-Noite', wall:'#1d3a22', wall2:'#162e1a', base:'#0f2412', floor:'grass', fA:'#2c5a2a', fB:'#3d7436', door:'#5a3a22', deco:['vine','vine','vine','vine'], part:'firefly', seed:19 },
+ torre:{ name:'A Torre das Vozes', wall:'#2e2a4a', wall2:'#25213d', base:'#1b1830', floor:'stone', fA:'#3e3962', fB:'#332e52', door:'#3a2a4a', deco:['starwin','lamp','lamp','starwin'], part:'star', seed:23, wallp:'brick' },
+ luz:{ name:'O Corredor da Luz', wall:'#e8d29a', wall2:'#d9bf7f', base:'#b8954a', floor:'marble', fA:'#f3e6c0', fB:'#e2cd92', door:'#c9a45a', deco:['candle','halo','halo','candle'], part:'sparkle', seed:29 },
+};
+const ROOMS = [['escritorio',1],['biblioteca',1],['paris',2],['sociedade',2],['porao',2],['jardim',3],['torre',3],['luz',3]];
+const DX = [48, 128, 208];
+
+/* ================= sprites ================= */
+const PAL = { k:'#14141c', h:'#4a2f1c', b:'#1e120a', s:'#f0c29a', e:'#1a1010', c:'#b98a4e', d:'#8a6234', w:'#eeeae0', p:'#33354a', r:'#7a1f24' };
+const SPR = {
+ down:[ '....kkkk....','...khhhhk...','..khhhhhhk..','.kbbbbbbbbk.','kkkkkkkkkkkk','...kssssk...','...kesesk...','...kssssk...',
+        '..kdcwwcdk..','.kccdrrdcck.','.kcccwwccck.','.ksccccccsk.','..kccddcck..','..kppkkppk..','..kpk..kpk..','..kkk..kkk..' ],
+ up:  [ '....kkkk....','...khhhhk...','..khhhhhhk..','.kbbbbbbbbk.','kkkkkkkkkkkk','...khhhhk...','...kssssk...','...kssssk...',
+        '..kdccccdk..','.kcccccccck.','.kccccddcck.','.ksccccccsk.','..kccddcck..','..kppkkppk..','..kpk..kpk..','..kkk..kkk..' ],
+ side:[ '....kkkk....','...khhhhk...','..khhhhhhk..','..kbbbbbbbk.','.kkkkkkkkkkk','....ksssk...','....kssek...','....ksssssk.',
+        '...kcwwck...','...kccrdk...','...kcccck...','...kccccsk..','...kcdcck...','...kppppk...','...kpk.kpk..','...kk..kk...' ],
+};
+const SPR_B = { // segundo quadro da caminhada (pernas)
+ down:['..kppkkppk..','.kpk....kpk.','.kkk....kkk.'], up:['..kppkkppk..','.kpk....kpk.','.kkk....kkk.'], side:['...kppppk...','....kppk....','....kkkk....'] };
+function drawSprite(g, rows, x, y, flip, scale = 1){
+  for (let r = 0; r < rows.length; r++) for (let i = 0; i < rows[r].length; i++) {
+    const ch = rows[r][i], col = PAL[ch]; if (!col) continue;
+    g.fillStyle = col; g.fillRect(x + (flip ? 11 - i : i) * scale, y + r * scale, scale, scale);
+  }
+}
+function playerRows(dir, frame){
+  const key = dir === 'left' || dir === 'right' ? 'side' : dir;
+  const rows = SPR[key].slice();
+  if (frame) { const b = SPR_B[key]; rows[13] = b[0]; rows[14] = b[1]; rows[15] = b[2]; }
+  return rows;
+}
+const LET = { A:['.###.','#...#','#####','#...#','#...#'], B:['####.','#...#','####.','#...#','####.'], C:['.####','#....','#....','#....','.####'] };
+function drawLetter(ch, x, y, c){ const m = LET[ch]; ctx.fillStyle = c; for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) if (m[r][i] === '#') ctx.fillRect(x + i, y + r, 1, 1); }
+
+/* fantasmas e troféu (desenho procedural em pixels) */
+function ghost(g, x, y, kind, t){
+  const body = kind === 'angel' ? '#fff7dc' : '#dcd6ff';
+  const bob = Math.round(Math.sin(t / 10) * 1.5);
+  y += bob;
+  if (kind === 'angel') { // asas
+    g.fillStyle = '#bfe6ff';
+    for (let i = 0; i < 7; i++) { g.fillRect(x + 2 - i, y + 10 + i, 3 + i, 1); g.fillRect(x + 27 + i - 2, y + 10 + i, 3 + i, 1); }
+  }
+  disc(g, x + 16, y + 12, 9, body);
+  g.fillStyle = body; g.fillRect(x + 7, y + 12, 19, 12);
+  for (let i = 0; i < 19; i += 4) { const w = (i / 4 + Math.floor(t / 8)) % 2; g.fillRect(x + 7 + i, y + 24, 3, w ? 3 : 1); }
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 7, y + 20, 19, 4);
+  if (kind === 'angel') {
+    g.fillStyle = '#ffd84a'; g.fillRect(x + 10, y, 13, 2); g.fillStyle = '#fff3a0'; g.fillRect(x + 11, y + 1, 11, 1);
+    g.fillStyle = '#5a4a2a'; g.fillRect(x + 11, y + 11, 3, 1); g.fillRect(x + 19, y + 11, 3, 1);
+    g.fillStyle = '#d9746a'; g.fillRect(x + 14, y + 16, 5, 1); g.fillRect(x + 15, y + 17, 3, 1);
+  } else {
+    // chapéu de bobo
+    g.fillStyle = '#e0303a'; for (let i = 0; i < 7; i++) g.fillRect(x + 4 + i, y + 2 + i, 8 - i, 1);
+    g.fillStyle = '#ffd030'; for (let i = 0; i < 7; i++) g.fillRect(x + 21, y + 2 + i, 8 - i, 1);
+    g.fillStyle = '#8a3ad0'; g.fillRect(x + 12, y + 3, 9, 4);
+    g.fillStyle = '#ffd84a'; g.fillRect(x + 3, y + 1, 3, 3); g.fillRect(x + 27, y + 1, 3, 3);
+    g.fillStyle = '#14141c'; g.fillRect(x + 11, y + 11, 4, 2); g.fillRect(x + 18, y + 11, 4, 2); g.fillRect(x + 10, y + 10, 2, 1); g.fillRect(x + 21, y + 10, 2, 1);
+    g.fillRect(x + 10, y + 16, 13, 1); g.fillRect(x + 11, y + 17, 11, 2); g.fillStyle = '#c42a3a'; g.fillRect(x + 13, y + 18, 7, 1);
+  }
+}
+function trophy(g, x, y, s, gold, t){
+  const [c1, c2, c3] = gold;
+  const P = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * s, y + b * s, w * s, h * s); };
+  P(2,0,12,1,c3); P(1,1,14,6,c1); P(2,7,12,2,c1); P(4,9,8,1,c1); P(6,10,4,3,c2); P(4,13,8,1,c1); P(3,14,10,2,c2);
+  P(0,2,1,4,c1); P(15,2,1,4,c1); P(-1,2,2,1,c1); P(15,2,2,1,c1);
+  P(3,2,2,4,c3); P(5,2,1,6,'rgba(255,255,255,.35)'); P(10,2,4,5,c2);
+  P(6,3,4,3,'rgba(0,0,0,.18)'); P(7,4,2,1,c3);
+  if (((t / 12) | 0) % 3 === 0) { g.fillStyle = '#fff'; g.fillRect(x + 4 * s, y + 3 * s, s, s); }
+}
+const GOLD = ['#f2c03a','#c88a1a','#fff1a0'], SILVER = ['#d8dde8','#9aa2b4','#ffffff'], BRONZE = ['#d08a4a','#94572a','#ffd0a0'];
+
+/* ================= cenário (fundo em cache) ================= */
+const bgCache = {};
+function background(key){
+  if (bgCache[key]) return bgCache[key];
+  const th = THEMES[key], c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), r = rng(th.seed);
+  // parede
+  g.fillStyle = th.wall; g.fillRect(0, 0, W, 64);
+  if (th.wallp === 'brick') {
+    for (let y = 0; y < 58; y += 7) for (let x = ((y / 7) % 2) * 8 - 8; x < W; x += 16) { g.fillStyle = th.wall2; g.fillRect(x, y, 15, 6); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 15, 1); }
+  } else {
+    for (let x = 0; x < W; x += 16) { g.fillStyle = th.wall2; g.fillRect(x, 4, 14, 52); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, 4, 14, 1); }
+  }
+  g.fillStyle = th.base; g.fillRect(0, 56, W, 6); g.fillStyle = '#000'; g.fillRect(0, 62, W, 2);
+  // chão
+  const fx = 8, fy = 64, fw = W - 16, fh = H - 70;
+  g.fillStyle = th.fA; g.fillRect(fx, fy, fw, fh);
+  if (th.floor === 'wood') {
+    for (let y = fy; y < fy + fh; y += 8) { g.fillStyle = ((y - fy) / 8) % 2 ? th.fA : th.fB; g.fillRect(fx, y, fw, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(fx, y + 7, fw, 1);
+      for (let x = fx + (r() * 30 | 0); x < fx + fw; x += 28 + (r() * 20 | 0)) g.fillRect(x, y, 1, 7); }
+  } else if (th.floor === 'carpet') {
+    g.fillStyle = th.fB; g.fillRect(fx + 6, fy + 6, fw - 12, fh - 12); g.fillStyle = th.fA; g.fillRect(fx + 9, fy + 9, fw - 18, fh - 18);
+    g.fillStyle = th.fB; for (let y = fy + 16; y < fy + fh - 12; y += 16) for (let x = fx + 16 + ((y / 16) % 2) * 8; x < fx + fw - 12; x += 16) { g.fillRect(x, y - 1, 1, 3); g.fillRect(x - 1, y, 3, 1); }
+  } else if (th.floor === 'cobble') {
+    g.fillStyle = '#2c2a30'; g.fillRect(fx, fy, fw, fh);
+    for (let y = fy; y < fy + fh; y += 7) for (let x = fx - (r() * 8 | 0); x < fx + fw; ) { const w = 9 + (r() * 6 | 0); g.fillStyle = r() < .5 ? th.fA : th.fB; g.fillRect(Math.max(x, fx), y, w - 1, 6); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(Math.max(x, fx), y, w - 1, 1); x += w; }
+  } else if (th.floor === 'stone') {
+    for (let y = fy; y < fy + fh; y += 16) for (let x = fx; x < fx + fw; x += 16) { g.fillStyle = r() < .5 ? th.fA : th.fB; g.fillRect(x, y, 15, 15); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, y, 15, 1); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y + 15, 16, 1); g.fillRect(x + 15, y, 1, 16);
+      if (r() < .25) { g.fillStyle = 'rgba(0,0,0,.35)'; const cx = x + 3 + (r() * 9 | 0); g.fillRect(cx, y + 4, 1, 3); g.fillRect(cx + 1, y + 7, 1, 2); } }
+  } else if (th.floor === 'grass') {
+    for (let i = 0; i < 420; i++) { g.fillStyle = r() < .7 ? th.fB : '#24481f'; g.fillRect(fx + r() * fw, fy + r() * fh, 2, 1); }
+    for (let i = 0; i < 18; i++) { const x = fx + r() * fw, y = fy + r() * fh; g.fillStyle = ['#ffd84a','#ff8ad8','#ffffff'][i % 3]; g.fillRect(x, y, 1, 1); g.fillStyle = '#2a5a20'; g.fillRect(x, y + 1, 1, 2); }
+  } else if (th.floor === 'marble') {
+    for (let y = fy; y < fy + fh; y += 16) for (let x = fx; x < fx + fw; x += 16) { g.fillStyle = ((x - fx) / 16 + (y - fy) / 16) % 2 ? th.fA : th.fB; g.fillRect(x, y, 16, 16); }
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 60; i++) g.fillRect(fx + r() * fw, fy + r() * fh, 1, 1);
+  }
+  // tapete central
+  if (th.rug) { g.fillStyle = '#3a0c10'; g.fillRect(90, 120, 76, 48); g.fillStyle = th.rug; g.fillRect(92, 122, 72, 44); g.fillStyle = '#c9a45a'; g.fillRect(96, 126, 64, 1); g.fillRect(96, 161, 64, 1); g.fillRect(96, 126, 1, 36); g.fillRect(159, 126, 1, 36); }
+  // paredes laterais e base
+  g.fillStyle = th.wall2; g.fillRect(0, 64, 8, H - 64); g.fillRect(W - 8, 64, 8, H - 64); g.fillRect(0, H - 6, W, 6);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(8, 64, fw, 4); g.fillRect(8, 64, 2, fh); g.fillRect(W - 10, 64, 2, fh);
+  // quinas do jardim / porão
+  if (key === 'jardim') for (const [x, y] of [[14, 70], [226, 70], [14, 196], [226, 196]]) { disc(g, x + 8, y + 8, 9, '#1f4a1c'); disc(g, x + 6, y + 6, 5, '#2f6a2a'); }
+  if (key === 'porao') for (const [x, y] of [[12, 190], [228, 190]]) { g.fillStyle = '#4a3020'; g.fillRect(x, y, 16, 20); g.fillStyle = '#2a1a10'; g.fillRect(x, y + 4, 16, 2); g.fillRect(x, y + 14, 16, 2); }
+  bgCache[key] = c; return c;
+}
+
+/* decorações animadas da parede (x = centro) */
+function deco(type, x, t, th){
+  if (type === 'lamp' || type === 'bflame') {
+    const blue = type === 'bflame', f = (t >> 2) % 3;
+    R(x - 1, 30, 3, 10, '#3a3a40'); R(x - 3, 28, 7, 2, '#5a5a60');
+    const c1 = blue ? '#4a8aff' : '#ff8a1a', c2 = blue ? '#bfe6ff' : '#ffe48a';
+    R(x - 2, 20 + f % 2, 5, 8 - f % 2, c1); R(x - 1, 22 + f, 3, 5 - f, c2); R(x, 18 + f, 1, 2, c1);
+    ctx.fillStyle = blue ? 'rgba(80,150,255,.09)' : 'rgba(255,180,80,.08)'; ctx.beginPath(); ctx.arc(x, 24, 18 + f, 0, 7); ctx.fill();
+  } else if (type === 'shelf') {
+    R(x - 20, 10, 40, 46, '#2a1a10'); R(x - 18, 12, 36, 42, '#4a2e1a');
+    const r = rng(x * 7 + 3);
+    for (let s = 0; s < 3; s++) { let bx = x - 17; while (bx < x + 16) { const w = 2 + (r() * 3 | 0), h = 9 + (r() * 4 | 0); R(bx, 12 + s * 14 + (13 - h), w, h, ['#8a2a2a','#2a5a8a','#3a7a3a','#c9a45a','#6a3a8a'][r() * 5 | 0]); bx += w + (r() < .15 ? 2 : 0); } R(x - 18, 25 + s * 14, 36, 2, '#2a1a10'); }
+  } else if (type === 'window') {
+    R(x - 13, 10, 26, 40, '#1a1a22'); R(x - 11, 12, 22, 36, '#1d2c5c'); disc(ctx, x + 4, 20, 3, '#f3e7a0');
+    R(x - 1, 12, 2, 36, '#1a1a22'); R(x - 11, 28, 22, 2, '#1a1a22'); R(x - 14, 50, 28, 3, '#3a3a44');
+    ctx.fillStyle = 'rgba(255,200,120,.12)'; ctx.fillRect(x - 11, 30, 22, 18);
+  } else if (type === 'painting') {
+    R(x - 15, 14, 30, 24, '#8a6a2a'); R(x - 13, 16, 26, 20, '#2a3a5a'); R(x - 13, 28, 26, 8, '#2a4a2a'); disc(ctx, x + 6, 21, 3, '#f2c46d'); R(x - 9, 24, 6, 4, '#1a2a1a');
+  } else if (type === 'candle') {
+    R(x - 8, 40, 16, 2, '#c9a45a'); R(x - 1, 34, 2, 8, '#c9a45a');
+    for (const dx of [-7, 0, 7]) { R(x + dx - 1, 30 + (dx ? 4 : 0), 3, 6, '#f3ead6'); const f = ((t >> 3) + dx) & 1; R(x + dx - 1 + f, 26 + (dx ? 4 : 0), 2, 3, '#ffb347'); R(x + dx, 27 + (dx ? 4 : 0), 1, 1, '#fff2a0'); }
+    ctx.fillStyle = 'rgba(255,200,120,.1)'; ctx.beginPath(); ctx.arc(x, 32, 20, 0, 7); ctx.fill();
+  } else if (type === 'vine') {
+    const r = rng(x);
+    for (let i = 0; i < 40; i++) { const vx = x - 20 + r() * 40, vy = 4 + r() * 50; R(vx, vy, 3, 2, r() < .5 ? '#2f6a2a' : '#3d8a36'); }
+    if (((t >> 4) + x) % 5 === 0) R(x - 6, 20, 1, 1, '#ffd84a');
+  } else if (type === 'starwin') {
+    disc(ctx, x, 30, 15, '#14122a'); disc(ctx, x, 30, 13, '#0b0a20');
+    const r = rng(x + 5); for (let i = 0; i < 9; i++) { const sx = x - 9 + r() * 18, sy = 21 + r() * 18; if (((t >> 3) + i) % 4) R(sx, sy, 1, 1, '#fff'); }
+  } else if (type === 'halo') {
+    const p = 1 + Math.sin(t / 15) * .5;
+    ctx.fillStyle = 'rgba(255,240,180,.35)'; ctx.beginPath(); ctx.arc(x, 30, 16 + p * 2, 0, 7); ctx.fill();
+    disc(ctx, x, 30, 9, '#fff6d0'); disc(ctx, x, 30, 5, '#ffffff');
+  }
+}
+
+/* partículas */
+let parts = [];
+function makeParts(kind){
+  parts = [];
+  const n = { dust:24, rain:60, blue:7, firefly:16, star:14, sparkle:26 }[kind] || 0;
+  for (let i = 0; i < n; i++) parts.push({ x: 10 + Math.random() * 236, y: 66 + Math.random() * 150, v: Math.random(), p: Math.random() * 100 });
+}
+function drawParts(kind, t){
+  for (const q of parts) {
+    if (kind === 'dust') { q.y -= .08; q.x += Math.sin((t + q.p * 50) / 60) * .1; if (q.y < 66) q.y = 216; R(q.x, q.y, 1, 1, 'rgba(255,240,200,.35)'); }
+    else if (kind === 'rain') { q.y += 3; q.x -= 1; if (q.y > 216) { q.y = 0; q.x = Math.random() * 280; } R(q.x, q.y, 1, 3, 'rgba(170,190,230,.35)'); }
+    else if (kind === 'blue') { q.x += Math.sin((t + q.p * 40) / 50) * .4; q.y += Math.cos((t + q.p * 30) / 70) * .25; const f = (t >> 2) & 1;
+      ctx.fillStyle = 'rgba(80,150,255,.15)'; ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, 7); ctx.fill(); R(q.x - 2, q.y - 3 + f, 4, 6 - f, '#4a8aff'); R(q.x - 1, q.y - 1, 2, 3, '#cfeaff'); }
+    else if (kind === 'firefly') { q.x += Math.sin((t + q.p * 40) / 40) * .3; q.y += Math.cos((t + q.p * 20) / 45) * .3; if (Math.sin((t + q.p * 60) / 20) > -.2) { R(q.x, q.y, 1, 1, '#eaff7a'); ctx.fillStyle = 'rgba(220,255,120,.15)'; ctx.fillRect(q.x - 1, q.y - 1, 3, 3); } }
+    else if (kind === 'star') { if (Math.sin((t + q.p * 30) / 15) > .4) { R(q.x, q.y, 1, 1, '#d8d0ff'); R(q.x - 1, q.y, 3, 1, 'rgba(216,208,255,.4)'); R(q.x, q.y - 1, 1, 3, 'rgba(216,208,255,.4)'); } }
+    else if (kind === 'sparkle') { q.y -= .3 + q.v * .3; if (q.y < 66) q.y = 216; if (((t >> 2) + (q.p | 0)) % 3) R(q.x, q.y, 1, 1, '#fff6c0'); }
+  }
+}
+
+/* ================= estado ================= */
+const S = { mode:'title', room:0, hearts:3, hints:3, errors:0, used:0, t0:0, tEnd:0, plan:[], doors:[0,1,2], sealed:new Set(),
+  x:122, y:184, dir:'up', anim:0, moving:false, target:null, near:-1, shake:0, flash:0, angel:0, enter:null, trans:null, msgCb:null };
+const keys = { up:false, down:false, left:false, right:false };
+let T = 0;
+const isTouch = matchMedia('(pointer:coarse)').matches;
+
+function th(){ return THEMES[ROOMS[Math.min(S.room, 7)][0]]; }
+function cur(){ return S.plan[S.room]; }
+
+function buildPlan(){
+  const pools = { 1: shuffle(BANK[1]), 2: shuffle(BANK[2]), 3: shuffle(BANK[3]) };
+  S.plan = ROOMS.map(([, tier]) => pools[tier].pop());
+}
+function startGame(){
+  S.hearts = 3; S.hints = 3; S.errors = 0; S.used = 0; S.room = 0; S.t0 = performance.now();
+  buildPlan(); hide('title'); hide('end'); hide('over');
+  music(true); enterRoom(true);
+}
+function resetPos(){ S.x = 122; S.y = 184; S.dir = 'up'; S.target = null; S.enter = null; }
+function enterRoom(intro){
+  S.doors = shuffle([0, 1, 2]); S.sealed = new Set(); resetPos();
+  makeParts(th().part); hud(); questPanel(); S.near = -2; doorPanel();
+  if (intro) {
+    const q = cur(), n = S.room + 1, tier = ROOMS[S.room][1];
+    const lvl = ['', 'FÁCIL', 'MÉDIO', 'DIFÍCIL · PEGADINHAS'][tier];
+    showMsg('detective', 'info', `SALA ${n}/8 · ${lvl}`, `<b>${th().name}</b>\n${q.q}\nAnde até cada porta para ler a mensagem.`, () => { S.mode = 'play'; });
+  } else S.mode = 'play';
+}
+
+/* ================= HUD / painéis ================= */
+function hud(){
+  $('hearts').innerHTML = [0, 1, 2].map(i => `<span class="${i < S.hearts ? '' : 'off'}">♥</span>`).join('');
+  $('room').textContent = S.mode === 'end' ? 'FIM' : `SALA ${Math.min(S.room + 1, 8)}/8`;
+  $('hints').textContent = `👼×${S.hints}`;
+}
+function questPanel(){
+  const q = cur(); if (!q) return;
+  $('quest').innerHTML = `<span class="lbl">MISSÃO · ${esc(th().name.toUpperCase())}</span>${q.q}`;
+}
+function doorPanel(){
+  const el = $('door');
+  if (S.mode === 'end') { el.innerHTML = '<span class="who">JOGUE DE NOVO</span>As perguntas e as portas mudam a cada partida. Consegue o troféu de ouro?'; return; }
+  if (S.mode === 'title' || S.mode === 'over') { el.innerHTML = '<span class="who">PORTAS</span>Ande até uma porta para ler a mensagem.'; return; }
+  const i = S.near;
+  if (i < 0) { el.innerHTML = `<span class="who">PORTAS A · B · C</span>${isTouch ? 'Use as setas ou toque numa porta para ir até ela.' : 'Ande até uma porta para ler a mensagem.'}`; return; }
+  const oi = S.doors[i], o = cur().o[oi];
+  if (S.sealed.has(oi)) { el.innerHTML = `<span class="who">PORTA ${'ABC'[i]}</span><span class="seal">Lacrada pelo anjo da guarda: essa não era a certa.</span>`; return; }
+  el.innerHTML = `<span class="who">PORTA ${'ABC'[i]}</span>“${o[0]}”<span class="go">▶ ${isTouch ? 'A' : 'ENTER'}: ENTRAR NESTA PORTA</span>`;
+}
+
+/* ================= mensagens ================= */
+const pt = $('pt'), pg = pt.getContext('2d'); pg.imageSmoothingEnabled = false;
+let portraitKind = 'detective';
+function drawPortrait(){
+  pg.clearRect(0, 0, 32, 32);
+  if (portraitKind === 'detective') drawSprite(pg, playerRows('down', (T >> 4) & 1), 4, 0, false, 2);
+  else if (portraitKind === 'trophy') trophy(pg, 2, 2, 2, GOLD, T);
+  else ghost(pg, 0, 2, portraitKind, T);
+}
+function showMsg(portrait, kind, title, html, cb){
+  portraitKind = portrait; S.mode = 'msg'; S.msgCb = cb || null;
+  $('mt').className = 't ' + kind; $('mt').textContent = title; $('mx').innerHTML = html;
+  show('msg'); sfx('blip');
+}
+function closeMsg(){ hide('msg'); const cb = S.msgCb; S.msgCb = null; S.mode = 'play'; if (cb) cb(); }
+const show = id => $(id).classList.add('show'), hide = id => $(id).classList.remove('show');
+
+/* ================= ações ================= */
+function action(){
+  ac();
+  if (S.trans) return;
+  if (S.mode === 'title') return startGame();
+  if (S.mode === 'msg') return closeMsg();
+  if (S.mode === 'end' || S.mode === 'over') return startGame();
+  if (S.mode === 'play' && S.near >= 0 && !S.sealed.has(S.doors[S.near])) choose(S.near);
+}
+function choose(i){
+  S.mode = 'lock'; S.target = null; sfx('door');
+  S.enter = { i, t: 0, done: () => {
+    const oi = S.doors[i], o = cur().o[oi];
+    if (o[1]) {
+      sfx('ok');
+      showMsg('angel', 'ok', '✔ PORTA CERTA!', o[2], () => transition(() => { S.room++; if (S.room >= 8) finish(); else enterRoom(true); }));
+    } else {
+      S.errors++; S.hearts--; S.shake = 18; S.flash = 14; sfx('bad'); hud();
+      const extra = S.hearts > 0 ? `\n<em>Você perdeu uma lamparina. Restam ${S.hearts}.</em>` : '\n<em>Sua última lamparina se apagou...</em>';
+      showMsg('jester', 'bad', '✖ PEGADINHA!', `Era a porta ${'ABC'[i]}: “${o[0]}”\n${o[2]}${extra}`, () => {
+        if (S.hearts <= 0) gameOver();
+        else transition(() => enterRoom(false));
+      });
+      S.enter = null; resetPos();
+    }
+  }};
+}
+function hint(){
+  ac();
+  if (S.mode !== 'play') return;
+  if (S.hints <= 0) return showMsg('angel', 'angel', 'ANJO DA GUARDA', 'Suas dicas acabaram. Agora é com a razão e o bom senso!');
+  if (S.sealed.size) return showMsg('angel', 'angel', 'ANJO DA GUARDA', `Já te ajudei nesta sala.\n${cur().hint}`);
+  const wrong = cur().o.map((o, k) => o[1] ? -1 : k).filter(k => k >= 0);
+  const k = wrong[Math.random() * wrong.length | 0];
+  S.sealed.add(k); S.hints--; S.used++; S.angel = 160; sfx('hint'); hud(); doorPanel();
+  showMsg('angel', 'angel', '👼 O ANJO DA GUARDA SUSSURRA', `${cur().hint}\n<b>Uma porta enganosa foi lacrada.</b>`);
+}
+function transition(mid){ S.trans = { t: 0, mid, fired: false }; }
+function fmtTime(ms){ const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function rank(){
+  if (S.errors === 0 && S.used === 0) return ['🏆 DETETIVE LENDÁRIO', GOLD, '#ffd84a'];
+  if (S.errors === 0) return ['🏆 DETETIVE SÊNIOR', GOLD, '#ffd84a'];
+  if (S.errors <= 2) return ['🥈 DETETIVE DO ALÉM', SILVER, '#e6ebf5'];
+  return ['🥉 APRENDIZ DE DETETIVE', BRONZE, '#e0a070'];
+}
+function finish(){
+  S.mode = 'end'; S.tEnd = performance.now(); resetPos(); S.x = 70; S.y = 150; S.dir = 'right';
+  makeParts('sparkle'); hud(); sfx('win');
+  const [name, , color] = rank();
+  $('rank').textContent = name; $('rank').style.color = color;
+  $('stats').textContent = `Tempo ${fmtTime(S.tEnd - S.t0)} · Erros ${S.errors} · Dicas ${S.used}`;
+  $('quest').innerHTML = '<span class="lbl">🏆 VOCÊ CHEGOU AO FIM!</span>Você atravessou o labirinto usando a <b>razão</b> e o <b>bom senso</b>!';
+  doorPanel(); show('end');
+}
+function gameOver(){ S.mode = 'over'; makeParts('dust'); hud(); music(false); sfx('over'); doorPanel(); show('over'); }
+
+/* ================= entrada ================= */
+const KEYMAP = { ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right' };
+addEventListener('keydown', e => {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); return; }
+  if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') { e.preventDefault(); if (!e.repeat) action(); }
+  else if (e.code === 'KeyH') hint();
+  else if (e.code === 'KeyM') toggleMute();
+});
+addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+document.querySelectorAll('[data-k]').forEach(b => {
+  const k = b.dataset.k, on = e => { e.preventDefault(); ac(); keys[k] = true; b.classList.add('on'); }, off = () => { keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, off));
+});
+$('bA').addEventListener('pointerdown', e => { e.preventDefault(); action(); });
+$('bH').addEventListener('pointerdown', e => { e.preventDefault(); hint(); });
+document.querySelectorAll('[data-again]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); action(); }));
+$('title').addEventListener('click', action);
+$('msg').addEventListener('click', action);
+cv.addEventListener('pointerdown', e => {
+  ac();
+  if (S.mode !== 'play') return;
+  const r = cv.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * W, ly = (e.clientY - r.top) / r.height * H;
+  for (let i = 0; i < 3; i++) if (Math.abs(lx - DX[i]) < 18 && ly < 68) {
+    if (S.near === i) return action();
+    S.target = { x: DX[i] - 6, y: 48 }; return;
+  }
+  S.target = { x: Math.max(10, Math.min(234, lx - 6)), y: Math.max(52, Math.min(200, ly - 14)) };
+});
+
+/* ================= som (chiptune) ================= */
+let AC = null, muted = false, musicOn = false, mStep = 0, mNext = 0;
+try { muted = localStorage.getItem('ldd-mute') === '1'; } catch (_) {}
+$('mute').textContent = muted ? '🔇' : '🔊';
+function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, dur, type = 'square', vol = .05, when = 0, slide = 0){
+  const a = AC; if (!a || muted) return;
+  const t = a.currentTime + Math.max(0, when), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(Math.max(30, f + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .03);
+}
+const N = n => 440 * Math.pow(2, (n - 69) / 12);
+function sfx(k){
+  if (!AC) return;
+  if (k === 'blip') tone(N(88), .04, 'square', .02);
+  if (k === 'door') { tone(N(45), .12, 'triangle', .12); tone(N(40), .15, 'triangle', .1, .1); }
+  if (k === 'ok') [72, 76, 79, 84].forEach((n, i) => tone(N(n), .14, 'square', .05, i * .08));
+  if (k === 'bad') { tone(N(57), .25, 'sawtooth', .05, 0, -120); tone(N(50), .4, 'sawtooth', .05, .2, -80); [76, 74, 72].forEach((n, i) => tone(N(n), .07, 'square', .025, .6 + i * .07)); }
+  if (k === 'hint') [84, 88, 91, 96, 100].forEach((n, i) => tone(N(n), .18, 'sine', .05, i * .07));
+  if (k === 'win') [[67,0],[67,.12],[67,.24],[72,.36],[76,.72],[79,.9],[84,1.08]].forEach(([n, w]) => tone(N(n), .3, 'square', .05, w));
+  if (k === 'over') [64, 63, 62, 61].forEach((n, i) => tone(N(n), .3, 'triangle', .08, i * .25));
+}
+const MEL = [69,0,72,76, 74,72,69,0, 67,0,69,72, 71,0,64,0, 69,0,72,76, 77,76,74,72, 71,72,74,71, 69,0,0,0];
+const BAS = [45,45,52,52, 43,43,40,40, 45,45,48,48, 40,40,45,45];
+function music(on){ musicOn = on; if (on && AC) { mNext = AC.currentTime + .05; } }
+setInterval(() => {
+  if (!AC || !musicOn || muted) return;
+  if (mNext < AC.currentTime) mNext = AC.currentTime + .05;
+  while (mNext < AC.currentTime + .25) {
+    const when = mNext - AC.currentTime, m = MEL[mStep % MEL.length];
+    if (m) tone(N(m), .17, 'square', .018, when);
+    if (mStep % 2 === 0) tone(N(BAS[(mStep / 2 | 0) % BAS.length]), .34, 'triangle', .045, when);
+    mNext += .22; mStep++;
+  }
+}, 60);
+function toggleMute(){ muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('ldd-mute', muted ? '1' : '0'); } catch (_) {} }
+$('mute').addEventListener('click', e => { e.stopPropagation(); ac(); toggleMute(); });
+
+/* ================= atualização ================= */
+function update(){
+  if (S.trans) {
+    S.trans.t++;
+    if (S.trans.t === 24 && !S.trans.fired) { S.trans.fired = true; S.trans.mid(); }
+    if (S.trans.t >= 48) S.trans = null;
+  }
+  if (S.enter) { // entra na porta e fica parado (invisível) até a próxima sala
+    if (S.enter.t < 22) { S.enter.t++; S.y -= .6; if (S.enter.t === 22) S.enter.done(); }
+    return;
+  }
+  if (S.mode !== 'play') { S.moving = false; return; }
+  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  if (dx || dy) S.target = null;
+  else if (S.target) {
+    const tx = S.target.x - S.x, ty = S.target.y - S.y;
+    if (Math.abs(tx) < 1.5 && Math.abs(ty) < 1.5) S.target = null;
+    else { dx = Math.abs(tx) > 1.5 ? Math.sign(tx) : 0; dy = Math.abs(ty) > 1.5 ? Math.sign(ty) : 0; }
+  }
+  S.moving = !!(dx || dy);
+  if (S.moving) {
+    const sp = (dx && dy) ? 1.05 : 1.45;
+    S.x += dx * sp; S.y += dy * sp;
+    if (dx) S.dir = dx > 0 ? 'right' : 'left'; else S.dir = dy > 0 ? 'down' : 'up';
+    S.anim++;
+  }
+  S.x = Math.max(10, Math.min(W - 22, S.x));
+  const inDoor = DX.some(d => Math.abs(S.x + 6 - d) <= 9);
+  S.y = Math.max(inDoor ? 46 : 54, Math.min(200, S.y));
+  let near = -1;
+  for (let i = 0; i < 3; i++) if (Math.abs(S.x + 6 - DX[i]) < 15 && S.y <= 62) near = i;
+  if (near !== S.near) { S.near = near; doorPanel(); if (near >= 0) sfx('blip'); }
+}
+
+/* ================= desenho ================= */
+function drawDoors(t){
+  const thm = th();
+  for (let i = 0; i < 3; i++) {
+    const cx = DX[i], x = cx - 14, y = 20, oi = S.doors[i], sealed = S.sealed.has(oi), near = S.near === i && S.mode === 'play';
+    R(cx - 7, 4, 14, 12, '#1a120c'); R(cx - 6, 5, 12, 10, near ? '#ffe48a' : '#d9b35a'); drawLetter('ABC'[i], cx - 2, 7, '#2a1a0a');
+    R(x - 3, y - 3, 34, 47, '#120c08'); R(x - 2, y - 2, 32, 46, '#5a3a22');
+    R(x, y, 28, 44, sealed ? '#2e2a2a' : thm.door);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 3, y + 4, 9, 15); ctx.fillRect(x + 16, y + 4, 9, 15); ctx.fillRect(x + 3, y + 23, 9, 17); ctx.fillRect(x + 16, y + 23, 9, 17);
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x, y, 28, 1);
+    R(x + 22, y + 23, 2, 2, '#f2c46d');
+    if (sealed) { for (let k = 0; k < 28; k++) { R(x + k, y + 6 + k * 1.2, 3, 3, '#7a5530'); R(x + 27 - k, y + 6 + k * 1.2, 3, 3, '#7a5530'); } disc(ctx, cx, y + 22, 4, '#ffd84a'); R(cx - 1, y + 19, 2, 6, '#fff'); }
+    if (near && !sealed) { const a = .5 + Math.sin(t / 5) * .35; ctx.fillStyle = `rgba(255,228,138,${a})`; ctx.fillRect(x - 4, y - 4, 36, 2); ctx.fillRect(x - 4, y + 42, 36, 2); ctx.fillRect(x - 4, y - 4, 2, 48); ctx.fillRect(x + 30, y - 4, 2, 48); }
+  }
+}
+function drawPlayer(){
+  const alpha = S.enter ? Math.max(0, 1 - S.enter.t / 22) : 1;
+  ctx.globalAlpha = alpha * .35; ctx.fillStyle = '#000'; ctx.fillRect(S.x + 2, S.y + 15, 8, 2); ctx.fillRect(S.x + 1, S.y + 16, 10, 1);
+  ctx.globalAlpha = alpha;
+  const frame = S.moving || S.enter ? ((S.anim + (S.enter ? S.enter.t : 0)) >> 3) & 1 : 0;
+  const bob = frame ? -1 : 0;
+  drawSprite(ctx, playerRows(S.dir, frame), Math.round(S.x), Math.round(S.y) + bob, S.dir === 'left');
+  ctx.globalAlpha = 1;
+}
+function render(){
+  T++;
+  ctx.save();
+  if (S.shake > 0) { S.shake--; ctx.translate((Math.random() * 6 - 3) | 0, (Math.random() * 4 - 2) | 0); }
+  const key = S.mode === 'end' ? 'luz' : S.mode === 'title' ? 'escritorio' : ROOMS[Math.min(S.room, 7)][0];
+  const thm = THEMES[key];
+  ctx.drawImage(background(key), 0, 0);
+  const dx = [22, 88, 168, 234];
+  thm.deco.forEach((d, i) => { if (S.mode === 'end' && (i === 1 || i === 2)) return; deco(d, dx[i], T, thm); });
+  drawParts(thm.part, T);
+  if (S.mode === 'end') {
+    const [, gold] = rank();
+    ctx.fillStyle = 'rgba(255,240,180,.25)'; ctx.beginPath(); ctx.arc(128, 120, 46 + Math.sin(T / 12) * 4, 0, 7); ctx.fill();
+    for (let k = 0; k < 8; k++) { const a = T / 40 + k * Math.PI / 4; R(128 + Math.cos(a) * 52, 120 + Math.sin(a) * 40, 2, 2, '#fff6c0'); }
+    R(104, 150, 48, 10, '#b8954a'); R(106, 148, 44, 3, '#d9bf7f');
+    trophy(ctx, 104, 100 + Math.round(Math.sin(T / 15) * 2), 3, gold, T);
+    drawPlayer();
+    ghost(ctx, 170, 116, 'angel', T);
+  } else {
+    drawDoors(T);
+    if (S.mode === 'over') ghost(ctx, 112, 110, 'jester', T);
+    else drawPlayer();
+    if (S.mode === 'title') ghost(ctx, 30 + Math.sin(T / 40) * 6, 120, 'jester', T);
+    if (S.angel > 0) { S.angel--; ctx.globalAlpha = Math.min(1, S.angel / 30); ghost(ctx, S.x + 14, S.y - 26, 'angel', T); ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+  if (S.flash > 0) { ctx.fillStyle = `rgba(255,40,30,${S.flash / 30})`; ctx.fillRect(0, 0, W, H); S.flash--; }
+  if (S.mode === 'over') { ctx.fillStyle = 'rgba(10,0,20,.45)'; ctx.fillRect(0, 0, W, H); }
+  if (S.trans) {
+    const p = S.trans.t < 24 ? 1 - S.trans.t / 24 : (S.trans.t - 24) / 24, rad = Math.max(0, p * 190);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(S.x + 6, S.y + 8, rad, 0, Math.PI * 2, true); ctx.fill('evenodd');
+  }
+  if (S.mode === 'msg') drawPortrait();
+}
+function loop(){ update(); render(); requestAnimationFrame(loop); }
+
+/* ================= início ================= */
+hud(); doorPanel(); makeParts('dust');
+const qs = new URLSearchParams(location.search);
+if (qs.has('sala')) { buildPlan(); hide('title'); S.room = Math.max(0, Math.min(7, +qs.get('sala') - 1)); S.t0 = performance.now(); enterRoom(false); S.x = DX[1] - 6; S.y = 48; }
+if (qs.has('fim')) { buildPlan(); hide('title'); S.t0 = performance.now() - 154000; S.errors = 1; finish(); }
+loop();
+})();
+</script>
+</body>
+</html>

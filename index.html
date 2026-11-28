@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apresentações</title>
+<meta name="description" content="Apresentações interativas e jogos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0a0f24;--panel:#151c40;--ink:#ece9f7;--muted:#a9abcc;--gold:#f2c46d;--spirit:#7fe3dc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(242,196,109,.14),transparent 70%),var(--night);color:var(--ink);font-family:Inter,system-ui,sans-serif;padding:56px 16px}
+main{max-width:880px;margin:0 auto}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(40px,7vw,64px);color:var(--gold);line-height:1.05}
+.k{font-family:"Special Elite","Courier New",monospace;color:var(--spirit);letter-spacing:.18em;font-size:14px;margin:40px 0 14px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid rgba(169,171,204,.25);border-radius:16px;padding:22px;transition:transform .2s,border-color .2s,box-shadow .2s}
+a.card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 0 30px rgba(242,196,109,.2)}
+.card .i{font-size:34px}.card b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;margin:8px 0 4px;color:var(--ink)}
+.card span{color:var(--muted);font-size:15px;line-height:1.45}
+p.m{color:var(--muted);margin-top:10px;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Apresentações</h1>
+  <p class="m">Aulas interativas e jogos.</p>
+
+  <div class="k">CBM · Mocidade Espírita</div>
+  <div class="grid">
+    <a class="card" href="CBM/27-11-2026%20-%20detetive%20de%20esp%C3%ADritos/animada/"><span class="i">🔎</span><b>Detetives do Além</b><span>Identificação de Espíritos e proteção espiritual · 27/11/2026</span></a>
+    <a class="card" href="CBM/jogos/labirinto-do-detetive/"><span class="i">🕹️</span><b>Labirinto do Detetive</b><span>Jogo: 8 salas, 3 portas, só uma certa. Chegue ao troféu.</span></a>
+  </div>
+</main>
+</body>
+</html>
