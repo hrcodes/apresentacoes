@@ -2,3 +2,6 @@ lixo/
 .DS_Store
 desktop.ini
 Thumbs.db
+
+# conteúdo interno de trabalho: nunca publicar no Pages
+DASA/
